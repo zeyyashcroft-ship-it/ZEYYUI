@@ -23,10 +23,28 @@ jobs:
         with:
           gradle-version: '9.8.1'
 
+      - name: Cari folder proyek
+        id: proj
+        run: |
+          cari() { find . -name 'settings.gradle*' -not -path './.git/*' | sort | head -n1; }
+          if [ -z "$(cari)" ]; then
+            for z in *.zip; do
+              if [ -f "$z" ]; then unzip -oq "$z"; fi
+            done
+          fi
+          f="$(cari)"
+          if [ -z "$f" ]; then
+            echo "::error::settings.gradle.kts tidak ditemukan di repo"
+            ls -R
+            exit 1
+          fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+
       - run: gradle build --stacktrace
+        working-directory: ${{ steps.proj.outputs.dir }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: ZeyyUI
-          path: build/libs/*.jar
+          path: ${{ steps.proj.outputs.dir }}/build/libs/*.jar
           if-no-files-found: error
